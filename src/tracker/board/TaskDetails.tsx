@@ -1,21 +1,13 @@
 import { useState } from 'react'
 import { format } from 'date-fns/format'
-import {
-  Archive,
-  CalendarIcon,
-  Crosshair,
-  History,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { Archive, Crosshair, History, Plus, Trash2, X } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { cn, ComingSoon } from '#/design-system'
 import { CALENDAR_ENABLED } from '#/feature-flags'
 import { Button } from '#/design-system/ui/button'
-import { Calendar } from '#/design-system/ui/calendar'
 import { Checkbox } from '#/design-system/ui/checkbox'
+import { DatePicker } from '#/design-system/ui/date-picker'
 import {
   Dialog,
   DialogContent,
@@ -26,11 +18,6 @@ import {
 } from '#/design-system/ui/dialog'
 import { Input } from '#/design-system/ui/input'
 import { Label } from '#/design-system/ui/label'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '#/design-system/ui/popover'
 import {
   Select,
   SelectContent,
@@ -340,7 +327,6 @@ export function TaskDetails({
   const members = useSpaceMembers(can.assign ? spaceId : null)
   const queryClient = useQueryClient()
 
-  const [dueOpen, setDueOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const timeOf = (dueAt: number | null) =>
     dueAt ? formatTime24(dueAt) : DEFAULT_DUE_TIME
@@ -400,7 +386,6 @@ export function TaskDetails({
   }
 
   const clearDate = () => {
-    setDueOpen(false)
     session.edit({ dueAt: null, repeat: null })
   }
 
@@ -480,50 +465,15 @@ export function TaskDetails({
             <div className="col-span-2 flex flex-col gap-1.5">
               <Label className="os-label">Due</Label>
               <div className="flex items-center gap-1.5">
-                <Popover open={dueOpen} onOpenChange={setDueOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={cn(
-                        'w-[9.5rem] justify-start gap-2 font-mono text-xs',
-                        !view.dueAt && 'text-muted-foreground',
-                      )}
-                    >
-                      <CalendarIcon className="size-3.5" />
-                      {view.dueAt
-                        ? format(new Date(view.dueAt), 'd MMM yyyy')
-                        : 'No date'}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-auto p-0"
-                    align="start"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    <Calendar
-                      mode="single"
-                      selected={view.dueAt ? new Date(view.dueAt) : undefined}
-                      onSelect={(day) => {
-                        if (!day) return clearDate()
-                        setDueOpen(false)
-                        session.edit({ dueAt: withTime(day, timeText) })
-                      }}
-                    />
-                    <div className="border-t p-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full"
-                        disabled={!view.dueAt}
-                        onClick={clearDate}
-                      >
-                        Clear date
-                      </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                <DatePicker
+                  value={view.dueAt ? new Date(view.dueAt) : null}
+                  onChange={(date) => {
+                    if (!date) return clearDate()
+                    session.edit({ dueAt: withTime(date, timeText) })
+                  }}
+                  placeholder="No date"
+                  clearLabel="Clear date"
+                />
                 <Input
                   value={timeText}
                   disabled={!view.dueAt}

@@ -9,7 +9,6 @@ import { CSS } from '@dnd-kit/utilities'
 import { format } from 'date-fns/format'
 import {
   Archive,
-  CalendarIcon,
   ChevronDown,
   CircleCheckBig,
   Eye,
@@ -22,7 +21,7 @@ import {
 
 import { cn } from '#/design-system'
 import { Button } from '#/design-system/ui/button'
-import { Calendar } from '#/design-system/ui/calendar'
+import { DatePicker } from '#/design-system/ui/date-picker'
 import {
   Dialog,
   DialogContent,
@@ -40,11 +39,6 @@ import {
 } from '#/design-system/ui/dropdown-menu'
 import { Input } from '#/design-system/ui/input'
 import { Label } from '#/design-system/ui/label'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '#/design-system/ui/popover'
 
 import { ColorSwatches } from '../ColorSwatches'
 import { newId } from '../types'
@@ -73,7 +67,6 @@ export function ProjectEditDialog({
   const updateProject = useUpdateProject()
   const [name, setName] = useState(project.name)
   const [color, setColor] = useState(project.color)
-  const [targetOpen, setTargetOpen] = useState(false)
 
   const save = () => {
     updateProject.mutate({
@@ -105,59 +98,17 @@ export function ProjectEditDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label className="os-label">Target date</Label>
-            <Popover open={targetOpen} onOpenChange={setTargetOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    'w-[9.5rem] justify-start gap-2 font-mono text-xs',
-                    !project.targetDate && 'text-muted-foreground',
-                  )}
-                >
-                  <CalendarIcon className="size-3.5" />
-                  {project.targetDate
-                    ? format(new Date(project.targetDate), 'd MMM yyyy')
-                    : 'No target'}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-auto p-0"
-                align="start"
-                side="bottom"
-                sideOffset={4}
-              >
-                <Calendar
-                  mode="single"
-                  selected={
-                    project.targetDate
-                      ? new Date(project.targetDate)
-                      : undefined
-                  }
-                  onSelect={(d) => {
-                    setTargetOpen(false)
-                    updateProject.mutate({
-                      id: project.id,
-                      targetDate: d ? d.getTime() : null,
-                    })
-                  }}
-                />
-                <div className="border-t p-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full"
-                    disabled={!project.targetDate}
-                    onClick={() => {
-                      setTargetOpen(false)
-                      updateProject.mutate({ id: project.id, targetDate: null })
-                    }}
-                  >
-                    Clear target
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
+            <DatePicker
+              value={project.targetDate ? new Date(project.targetDate) : null}
+              onChange={(date) =>
+                updateProject.mutate({
+                  id: project.id,
+                  targetDate: date ? date.getTime() : null,
+                })
+              }
+              placeholder="No target"
+              clearLabel="Clear target"
+            />
           </div>
         </div>
         <DialogFooter>

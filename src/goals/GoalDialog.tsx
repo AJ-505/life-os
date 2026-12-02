@@ -1,10 +1,7 @@
 import { useState } from 'react'
-import { format } from 'date-fns/format'
-import { CalendarIcon } from 'lucide-react'
 
-import { cn } from '#/design-system'
 import { Button } from '#/design-system/ui/button'
-import { Calendar } from '#/design-system/ui/calendar'
+import { DatePicker } from '#/design-system/ui/date-picker'
 import {
   Dialog,
   DialogContent,
@@ -15,11 +12,6 @@ import {
 } from '#/design-system/ui/dialog'
 import { Input } from '#/design-system/ui/input'
 import { Label } from '#/design-system/ui/label'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '#/design-system/ui/popover'
 import { Tabs, TabsList, TabsTrigger } from '#/design-system/ui/tabs'
 import { ColorSwatches } from '#/tracker/ColorSwatches'
 
@@ -95,51 +87,14 @@ function TargetDateField({
   value: number | null
   onChange: (value: number | null) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const choose = (next: number | null) => {
-    setOpen(false)
-    onChange(next)
-  }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className={cn(
-            'w-[10rem] justify-start gap-2 font-mono text-xs',
-            !value && 'text-muted-foreground',
-          )}
-        >
-          <CalendarIcon className="size-3.5" />
-          {value ? format(new Date(value), 'd MMM yyyy') : 'No date'}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-auto p-0"
-        align="start"
-        side="bottom"
-        sideOffset={4}
-        collisionPadding={12}
-      >
-        <Calendar
-          mode="single"
-          selected={value ? new Date(value) : undefined}
-          onSelect={(day) => choose(day ? day.getTime() : null)}
-        />
-        <div className="border-t p-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full"
-            disabled={!value}
-            onClick={() => choose(null)}
-          >
-            Clear date
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+    <DatePicker
+      value={value === null ? null : new Date(value)}
+      onChange={(date) => onChange(date ? date.getTime() : null)}
+      placeholder="No date"
+      clearLabel="Clear date"
+      className="w-[10rem]"
+    />
   )
 }
 
