@@ -18,7 +18,7 @@ import { Toaster } from 'sonner'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
 import { THEME_INIT_SCRIPT, ThemeProvider } from '#/design-system'
-import { AppShell } from '#/shell'
+import { AppShell, SIDEBAR_INIT_SCRIPT, SIDEBAR_KEY } from '#/shell'
 import { AuthGate, useAppAuth } from '#/auth'
 import { UpdateNotifier } from '#/release'
 import { linksFor, metaFor, seoForRouteId } from '#/seo'
@@ -46,6 +46,13 @@ const fetchClerkToken = createServerFn({ method: 'GET' }).handler(async () => {
   return getToken()
 })
 
+const readSidebarPreference = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    const { getCookie } = await import('@tanstack/react-start/server')
+    return getCookie(SIDEBAR_KEY) === '1'
+  },
+)
+
 type HeadMatch = { routeId: string; pathname: string }
 
 function buildHead(matches: HeadMatch[]) {
@@ -62,7 +69,7 @@ function buildHead(matches: HeadMatch[]) {
       ...metaFor(page, pathname),
     ],
     links: [{ rel: 'stylesheet', href: appCss }, ...linksFor(pathname)],
-    scripts: [{ children: THEME_INIT_SCRIPT }],
+    scripts: [{ children: THEME_INIT_SCRIPT }, { children: SIDEBAR_INIT_SCRIPT }],
   }
 }
 
@@ -71,14 +78,17 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async (ctx) => {
     const server = ctx.context.convexQueryClient.serverHttpClient
     if (!server) return
-    if (queryNamesForPath(ctx.location.pathname).length === 0) return
+    const sidebarCollapsed = readSidebarPreference()
+    if (queryNamesForPath(ctx.location.pathname).length === 0)
+      return { sidebarCollapsed: await sidebarCollapsed }
     const token = await fetchClerkToken()
-    if (!token) return
+    if (!token) return { sidebarCollapsed: await sidebarCollapsed }
     server.setAuth(token)
     await prefetchQueriesForPath(
       ctx.location.pathname,
       ctx.context.queryClient,
     )
+    return { sidebarCollapsed: await sidebarCollapsed }
   },
   shellComponent: RootDocument,
   component: RootComponent,
@@ -96,7 +106,10 @@ function ConvexQueriesConnection() {
 }
 
 function RootComponent() {
-  const { convexClient, queryClient } = Route.useRouteContext()
+  const context = Route.useRouteContext()
+  const { convexClient, queryClient } = context
+  const sidebarCollapsed =
+    'sidebarCollapsed' in context ? context.sidebarCollapsed : false
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const isPublic = PUBLIC_PATHS.has(pathname)
   return (
@@ -108,7 +121,7 @@ function RootComponent() {
           <Outlet />
         ) : (
           <AuthGate hasCachedData={hasRouteData(pathname, queryClient)}>
-            <AppShell>
+            <AppShell initialSidebarCollapsed={sidebarCollapsed}>
               <Outlet />
             </AppShell>
           </AuthGate>

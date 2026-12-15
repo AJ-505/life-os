@@ -19,10 +19,7 @@ import {
   ComingSoon,
   ModeToggle,
   cn,
-  flagCodec,
-  storedValue,
   useKeyShortcuts,
-  useStored,
 } from '#/design-system'
 import { CALENDAR_ENABLED } from '#/feature-flags'
 import { Button } from '#/design-system/ui/button'
@@ -58,6 +55,7 @@ import { CalendarSettings } from '#/settings/CalendarSettings'
 import { useSpacesNavTarget } from '#/spaces/last-space'
 import type { SpacesNavTarget } from '#/spaces/last-space'
 import { usePrefetchRoutes } from '#/prefetch/prefetch-routes'
+import { useSidebarPreference } from './sidebar-preference'
 import { api } from '../../convex/_generated/api'
 
 const NAV = [
@@ -275,15 +273,17 @@ function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
   )
 }
 
-const sidebarCollapsed = storedValue(
-  'lifeos-sidebar-collapsed',
-  flagCodec,
-  false,
-)
-
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  initialSidebarCollapsed = false,
+}: {
+  children: React.ReactNode
+  initialSidebarCollapsed?: boolean
+}) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [collapsed, setCollapsed] = useStored(sidebarCollapsed)
+  const [collapsed, setCollapsed] = useSidebarPreference(
+    initialSidebarCollapsed,
+  )
   const spacesTarget = useSpacesNavTarget()
 
   useKeyShortcuts((event) => {
@@ -296,9 +296,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <TooltipProvider delayDuration={300}>
       <div className="flex h-dvh flex-col overflow-hidden md:flex-row">
         <aside
+          style={{ width: 'var(--app-sidebar-width)' }}
           className={cn(
-            'hidden shrink-0 flex-col justify-between border-r border-sidebar-border bg-sidebar p-3 md:flex',
-            collapsed ? 'w-16 items-center' : 'w-52',
+            'hidden shrink-0 flex-col justify-between overflow-hidden border-r border-sidebar-border bg-sidebar p-3 md:flex',
+            collapsed && 'items-center',
           )}
         >
           <div className="flex w-full flex-col gap-6">
