@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { format } from 'date-fns/format'
 import { CalendarRange, Crosshair, Flag } from 'lucide-react'
 
-import { cn } from '#/design-system'
+import { cn, useHydrated, ViewLoading } from '#/design-system'
 import { Checkbox } from '#/design-system/ui/checkbox'
 
 import { buildTaskIndex, activeProjects } from '../board/board-logic'
@@ -110,9 +110,11 @@ function TaskEntry({
 
 export function TimelineView() {
   const { data: board } = useSuspenseQuery(boardQueryOptions(null))
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const hydrated = useHydrated()
+  if (!hydrated) return <ViewLoading label="Loading timeline…" />
   const grouped = collectEntries(board)
   const total = [...grouped.values()].reduce((n, l) => n + l.length, 0)
-  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const openTask = openTaskId
     ? (buildTaskIndex(board).get(openTaskId)?.task ?? null)
     : null

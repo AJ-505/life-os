@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useAuth, useUser } from '@clerk/tanstack-react-start'
-import { useMutation } from 'convex/react'
+import { useConvexAuth, useMutation } from 'convex/react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import * as z from 'zod'
@@ -108,6 +108,7 @@ function firstTimeThisSession(
 
 export function useRestoreCalendarAccess() {
   const { sessionId } = useAuth()
+  const { isAuthenticated } = useConvexAuth()
   const { connection, connect } = useGoogleCalendar()
   const { data: settings } = useQuery(calendarSettingsQueryOptions)
   const retryAccessIssues = useMutation(api.calendar.retryAccessIssues)
@@ -115,7 +116,7 @@ export function useRestoreCalendarAccess() {
   const status = connection.status
 
   useEffect(() => {
-    if (!sessionId || !syncEnabled) return
+    if (!isAuthenticated || !sessionId || !syncEnabled) return
     if (
       status === 'connected' &&
       firstTimeThisSession(retriedInSession, sessionId)
@@ -132,17 +133,25 @@ export function useRestoreCalendarAccess() {
         description: error instanceof Error ? error.message : String(error),
       })
     })
-  }, [sessionId, syncEnabled, status, connect, retryAccessIssues])
+  }, [
+    isAuthenticated,
+    sessionId,
+    syncEnabled,
+    status,
+    connect,
+    retryAccessIssues,
+  ])
 }
 
 export function useEnsureTimezone() {
+  const { isAuthenticated } = useConvexAuth()
   const { data: settings } = useQuery(calendarSettingsQueryOptions)
   const update = useUpdateCalendarSettings()
   const resolved = localTimeZone()
 
   useEffect(() => {
-    if (settings === undefined) return
+    if (!isAuthenticated || settings === undefined) return
     if (settings.timeZone === resolved) return
     update.mutate({ timeZone: resolved })
-  }, [resolved, settings, update])
+  }, [isAuthenticated, resolved, settings, update])
 }

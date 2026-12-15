@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { cn } from '#/design-system'
+import { cn, useHydrated } from '#/design-system'
 import { Button } from '#/design-system/ui/button'
 import { DatePicker } from '#/design-system/ui/date-picker'
 import {
@@ -180,6 +180,7 @@ export function ProjectCardBody({
   const updateProject = useUpdateProject()
   const setStatus = useSetProjectStatus()
   const deleteProject = useDeleteProject()
+  const hydrated = useHydrated()
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -235,7 +236,7 @@ export function ProjectCardBody({
         <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">
           {project.name}
         </h3>
-        {project.targetDate ? (
+        {project.targetDate && hydrated ? (
           <span className="rounded-sm border border-proj/30 px-1 py-px font-mono text-[10px] text-proj">
             {format(new Date(project.targetDate), 'd MMM')}
           </span>

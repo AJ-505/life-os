@@ -1,4 +1,6 @@
-import { Authenticated, AuthLoading, Unauthenticated } from 'convex/react'
+import { useEffect } from 'react'
+import { useConvexAuth } from 'convex/react'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { LoginScreen } from './LoginScreen'
 
@@ -13,16 +15,29 @@ function LoadingScreen({ label = 'Loading your board…' }: { label?: string }) 
   )
 }
 
-export function AuthGate({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <AuthLoading>
-        <LoadingScreen />
-      </AuthLoading>
-      <Unauthenticated>
-        <LoginScreen />
-      </Unauthenticated>
-      <Authenticated>{children}</Authenticated>
-    </>
-  )
+export function AuthGate({
+  children,
+  hasCachedData,
+}: {
+  children: ReactNode
+  hasCachedData: boolean
+}) {
+  const { isLoading, isAuthenticated } = useConvexAuth()
+  const queryClient = useQueryClient()
+  const cached = hasCachedData
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) queryClient.clear()
+  }, [isLoading, isAuthenticated, queryClient])
+
+  if (isLoading) {
+    if (!cached) return <LoadingScreen />
+    return (
+      <div className="contents" inert>
+        {children}
+      </div>
+    )
+  }
+  if (!isAuthenticated) return <LoginScreen />
+  return <div className="contents">{children}</div>
 }
