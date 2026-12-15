@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import {
   HeadContent,
   Outlet,
@@ -11,7 +10,6 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { createServerFn } from '@tanstack/react-start'
 import { ClerkProvider } from '@clerk/tanstack-react-start'
 import { auth } from '@clerk/tanstack-react-start/server'
-import { useConvexAuth } from 'convex/react'
 import { ConvexProviderWithClerk } from 'convex/react-clerk'
 import { Toaster } from 'sonner'
 
@@ -22,12 +20,6 @@ import { AppShell, SIDEBAR_INIT_SCRIPT, SIDEBAR_KEY } from '#/shell'
 import { AuthGate, useAppAuth } from '#/auth'
 import { UpdateNotifier } from '#/release'
 import { linksFor, metaFor, seoForRouteId } from '#/seo'
-import { connectConvexQueries } from '#/prefetch/convex-query-connection'
-import {
-  hasRouteData,
-  prefetchQueriesForPath,
-  queryNamesForPath,
-} from '#/prefetch/server-prefetch'
 
 import appCss from '../styles.css?url'
 
@@ -79,15 +71,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     const server = ctx.context.convexQueryClient.serverHttpClient
     if (!server) return
     const sidebarCollapsed = readSidebarPreference()
-    if (queryNamesForPath(ctx.location.pathname).length === 0)
-      return { sidebarCollapsed: await sidebarCollapsed }
     const token = await fetchClerkToken()
-    if (!token) return { sidebarCollapsed: await sidebarCollapsed }
-    server.setAuth(token)
-    await prefetchQueriesForPath(
-      ctx.location.pathname,
-      ctx.context.queryClient,
-    )
+    if (token) server.setAuth(token)
     return { sidebarCollapsed: await sidebarCollapsed }
   },
   shellComponent: RootDocument,
@@ -96,31 +81,22 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 const PUBLIC_PATHS = new Set(['/sso-callback', '/privacy', '/terms'])
 
-function ConvexQueriesConnection() {
-  const { convexQueryClient, queryClient } = Route.useRouteContext()
-  const { isAuthenticated } = useConvexAuth()
-  useEffect(() => {
-    if (isAuthenticated) connectConvexQueries(convexQueryClient, queryClient)
-  }, [isAuthenticated, convexQueryClient, queryClient])
-  return null
-}
-
 function RootComponent() {
   const context = Route.useRouteContext()
-  const { convexClient, queryClient } = context
+  const { convexClient } = context
   const sidebarCollapsed =
     'sidebarCollapsed' in context ? context.sidebarCollapsed : false
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const isPublic = PUBLIC_PATHS.has(pathname)
+  const isPublic = useRouterState({
+    select: (s) => PUBLIC_PATHS.has(s.location.pathname),
+  })
   return (
     <ClerkProvider>
       <ConvexProviderWithClerk client={convexClient} useAuth={useAppAuth}>
-        <ConvexQueriesConnection />
         <UpdateNotifier />
         {isPublic ? (
           <Outlet />
         ) : (
-          <AuthGate hasCachedData={hasRouteData(pathname, queryClient)}>
+          <AuthGate>
             <AppShell initialSidebarCollapsed={sidebarCollapsed}>
               <Outlet />
             </AppShell>

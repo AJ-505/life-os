@@ -4,7 +4,7 @@ import { format } from 'date-fns/format'
 import { isToday } from 'date-fns/isToday'
 import { CornerDownRight, Crosshair, Repeat } from 'lucide-react'
 
-import { cn, useHydrated } from '#/design-system'
+import { cn } from '#/design-system'
 import { Checkbox } from '#/design-system/ui/checkbox'
 
 import { useBoardScope } from '../board-scope'
@@ -17,19 +17,10 @@ import type { TaskNode } from './board-logic'
 import type { Task } from '../types'
 
 export function DueChip({ due, done }: { due: number; done?: boolean }) {
-  const hydrated = useHydrated()
   const date = new Date(due)
   const overdue = !done && isOverdue(date)
   const timeStr = isAllDay(date) ? null : format(date, 'h:mm a')
   const dateStr = isToday(date) ? 'today' : format(date, 'd MMM')
-  if (!hydrated) {
-    return (
-      <span
-        aria-hidden
-        className="shrink-0 rounded-sm border border-border px-1 py-px font-mono text-[10px] leading-4"
-      />
-    )
-  }
   return (
     <span
       className={cn(

@@ -22,7 +22,6 @@ import {
   flagCodec,
   numberCodec,
   storedValue,
-  useHydrated,
   useStored,
 } from '#/design-system'
 import { Button } from '#/design-system/ui/button'
@@ -393,7 +392,6 @@ export function BoardView({ view }: { view: BoardViewMode }) {
   const moveTask = useMoveTask()
   const setFocus = useSetTaskFocus()
   const updateTask = useUpdateTask()
-  const hydrated = useHydrated()
   const calendarMounted = useMountWhenIdle(view === 'calendar')
 
   const [showDone, setShowDone] = useStored(showDoneStore)
@@ -526,7 +524,6 @@ export function BoardView({ view }: { view: BoardViewMode }) {
   return (
     <TaskDetailsHost board={board} onToggleFocus={toggleFocus}>
       <DndContext
-        id="board-dnd"
         sensors={sensors}
         collisionDetection={collisionDetection}
         measuring={dndMeasuring}
@@ -548,7 +545,7 @@ export function BoardView({ view }: { view: BoardViewMode }) {
               view={view}
             />
 
-            {calendarMounted && hydrated ? (
+            {calendarMounted ? (
               <CalendarView
                 board={board}
                 showDone={showDone}

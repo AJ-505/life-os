@@ -18,7 +18,7 @@ import {
 import { Goal as GoalIcon, Plus, Trophy } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { useHydrated, useNow, ViewLoading } from '#/design-system'
+import { useNow } from '#/design-system'
 import { Button } from '#/design-system/ui/button'
 import { freshColor, newId } from '#/tracker/types'
 
@@ -112,8 +112,6 @@ export function GoalsView() {
     useSensor(TouchSensor, touchSensorOptions),
     useSensor(KeyboardSensor, keyboardSensorOptions),
   )
-  const hydrated = useHydrated()
-  if (!hydrated) return <ViewLoading label="Loading goals…" />
 
   const active = goals.filter(
     (goal) => goal.reachedAt === null || celebrations.ids.has(goal.id),

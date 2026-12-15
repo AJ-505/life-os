@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useUser } from '@clerk/tanstack-react-start'
 import { useConvexMutation } from '@convex-dev/react-query'
-import { useConvexAuth } from 'convex/react'
 import {
   CalendarRange,
   Goal,
@@ -155,7 +154,6 @@ function NavLinks({
 
 function ProfileSync() {
   const { user } = useUser()
-  const { isAuthenticated } = useConvexAuth()
   const syncProfile = useConvexMutation(api.spaces.syncUserProfile)
   const displayName =
     user?.fullName ?? user?.username ?? user?.primaryEmailAddress?.emailAddress
@@ -163,12 +161,12 @@ function ProfileSync() {
   const syncedRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!isAuthenticated || !user || !displayName) return
+    if (!user || !displayName) return
     const signature = `${user.id}|${displayName}|${email ?? ''}`
     if (syncedRef.current === signature) return
     syncedRef.current = signature
     void syncProfile({ displayName, ...(email ? { email } : {}) })
-  }, [isAuthenticated, user, displayName, email, syncProfile])
+  }, [user, displayName, email, syncProfile])
 
   return null
 }
@@ -184,8 +182,7 @@ function RestoreCalendarAccess() {
 }
 
 function PrefetchRoutes() {
-  const { isAuthenticated } = useConvexAuth()
-  usePrefetchRoutes(isAuthenticated)
+  usePrefetchRoutes()
   return null
 }
 
