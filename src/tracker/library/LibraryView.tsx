@@ -11,7 +11,6 @@ import {
   Trophy,
 } from 'lucide-react'
 
-import { useHydrated, ViewLoading } from '#/design-system'
 import { Badge } from '#/design-system/ui/badge'
 import { Button } from '#/design-system/ui/button'
 import { ConfirmDelete } from '#/design-system/confirm-delete'
@@ -190,8 +189,6 @@ export function LibraryView({
 }) {
   const { data: board } = useSuspenseQuery(boardQueryOptions(null))
   const { data: goals } = useSuspenseQuery(goalsQueryOptions)
-  const hydrated = useHydrated()
-  if (!hydrated) return <ViewLoading label="Loading library…" />
   const reachedGoals = goals
     .filter((goal) => goal.reachedAt !== null)
     .sort((a, b) => (b.reachedAt ?? 0) - (a.reachedAt ?? 0))
