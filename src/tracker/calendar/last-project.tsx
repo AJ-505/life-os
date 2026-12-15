@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { convexQuery, useConvexMutation } from '@convex-dev/react-query'
+import { useConvexAuth } from 'convex/react'
 import { toast } from 'sonner'
 
 import { api } from '../../../convex/_generated/api'
@@ -15,10 +16,12 @@ type LastProject = {
 const LastProjectContext = createContext<LastProject | null>(null)
 
 function useStoredLastProject(): LastProject {
+  const { isAuthenticated } = useConvexAuth()
   const { spaceId } = useBoardScope()
-  const { data } = useQuery(
-    convexQuery(api.settings.getLastProject, { spaceId }),
-  )
+  const { data } = useQuery({
+    ...convexQuery(api.settings.getLastProject, { spaceId }),
+    enabled: isAuthenticated,
+  })
   const mutationFn = useConvexMutation(
     api.settings.setLastProject,
   ).withOptimisticUpdate((store, args) => {

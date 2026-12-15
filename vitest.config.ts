@@ -15,7 +15,7 @@ export default defineConfig({
         test: {
           name: 'dom',
           environment: 'jsdom',
-          include: ['src/**/*.dom.test.ts'],
+          include: ['src/**/*.dom.test.ts', 'src/**/*.dom.test.tsx'],
         },
       },
       {

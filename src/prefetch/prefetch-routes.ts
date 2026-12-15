@@ -66,11 +66,12 @@ function whenIdle(task: () => void) {
   requestIdle(task, { timeout: 2000 })
 }
 
-export function usePrefetchRoutes() {
+export function usePrefetchRoutes(enabled: boolean) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
   useEffect(() => {
+    if (!enabled) return
     whenIdle(() => warmRoutes({ router, queryClient }))
-  }, [router, queryClient])
+  }, [enabled, router, queryClient])
 }

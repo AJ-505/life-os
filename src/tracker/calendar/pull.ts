@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAction } from 'convex/react'
+import { useAction, useConvexAuth } from 'convex/react'
 import { useQuery } from '@tanstack/react-query'
 import { convexQuery } from '@convex-dev/react-query'
 import { toast } from 'sonner'
@@ -31,6 +31,7 @@ export function useLastPulledAt(): number | null {
 }
 
 export function useBackwardSync(days: Array<Date>, active: boolean) {
+  const { isAuthenticated } = useConvexAuth()
   const personal = useBoardScope().can.importEvents
   const { connection } = useGoogleCalendar()
   const connected = connection.status === 'connected'
@@ -46,11 +47,12 @@ export function useBackwardSync(days: Array<Date>, active: boolean) {
 
   const query = useQuery({
     ...externalEventsQuery(from, to),
-    enabled: personal && days.length > 0 && !!first && !!last,
+    enabled:
+      isAuthenticated && personal && days.length > 0 && !!first && !!last,
   })
 
   useEffect(() => {
-    if (!active || !connected || !personal) return
+    if (!isAuthenticated || !active || !connected || !personal) return
     if (!first || !last) return
     const entry = lastPull.read()
     const age = entry ? Date.now() - entry.at : Number.POSITIVE_INFINITY
@@ -87,6 +89,7 @@ export function useBackwardSync(days: Array<Date>, active: boolean) {
       },
     )
   }, [
+    isAuthenticated,
     active,
     connected,
     personal,

@@ -26,8 +26,6 @@ export function getRouter() {
       },
     },
   })
-  convexQueryClient.connect(queryClient)
-
   const router = createTanStackRouter({
     routeTree,
     context: {
@@ -45,7 +43,13 @@ export function getRouter() {
     ),
   })
 
-  setupRouterSsrQueryIntegration({ router, queryClient })
+  setupRouterSsrQueryIntegration({
+    router,
+    queryClient,
+    dehydrateOptions: {
+      shouldDehydrateQuery: (query) => query.state.status === 'success',
+    },
+  })
 
   return router
 }

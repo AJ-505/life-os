@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   HeadContent,
   Outlet,
@@ -10,6 +11,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { createServerFn } from '@tanstack/react-start'
 import { ClerkProvider } from '@clerk/tanstack-react-start'
 import { auth } from '@clerk/tanstack-react-start/server'
+import { useConvexAuth } from 'convex/react'
 import { ConvexProviderWithClerk } from 'convex/react-clerk'
 import { Toaster } from 'sonner'
 
@@ -20,6 +22,12 @@ import { AppShell } from '#/shell'
 import { AuthGate, useAppAuth } from '#/auth'
 import { UpdateNotifier } from '#/release'
 import { linksFor, metaFor, seoForRouteId } from '#/seo'
+import { connectConvexQueries } from '#/prefetch/convex-query-connection'
+import {
+  hasRouteData,
+  prefetchQueriesForPath,
+  queryNamesForPath,
+} from '#/prefetch/server-prefetch'
 
 import appCss from '../styles.css?url'
 
@@ -63,8 +71,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async (ctx) => {
     const server = ctx.context.convexQueryClient.serverHttpClient
     if (!server) return
+    if (queryNamesForPath(ctx.location.pathname).length === 0) return
     const token = await fetchClerkToken()
-    if (token) server.setAuth(token)
+    if (!token) return
+    server.setAuth(token)
+    await prefetchQueriesForPath(
+      ctx.location.pathname,
+      ctx.context.queryClient,
+    )
   },
   shellComponent: RootDocument,
   component: RootComponent,
@@ -72,19 +86,28 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 
 const PUBLIC_PATHS = new Set(['/sso-callback', '/privacy', '/terms'])
 
+function ConvexQueriesConnection() {
+  const { convexQueryClient, queryClient } = Route.useRouteContext()
+  const { isAuthenticated } = useConvexAuth()
+  useEffect(() => {
+    if (isAuthenticated) connectConvexQueries(convexQueryClient, queryClient)
+  }, [isAuthenticated, convexQueryClient, queryClient])
+  return null
+}
+
 function RootComponent() {
-  const { convexClient } = Route.useRouteContext()
-  const isPublic = useRouterState({
-    select: (s) => PUBLIC_PATHS.has(s.location.pathname),
-  })
+  const { convexClient, queryClient } = Route.useRouteContext()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const isPublic = PUBLIC_PATHS.has(pathname)
   return (
     <ClerkProvider>
       <ConvexProviderWithClerk client={convexClient} useAuth={useAppAuth}>
+        <ConvexQueriesConnection />
         <UpdateNotifier />
         {isPublic ? (
           <Outlet />
         ) : (
-          <AuthGate>
+          <AuthGate hasCachedData={hasRouteData(pathname, queryClient)}>
             <AppShell>
               <Outlet />
             </AppShell>
